@@ -15,7 +15,7 @@ class My_App(QtWidgets.QMainWindow):
 		super(My_App, self).__init__()
 		loadUi("./SIFT_app.ui", self)
 
-		self._cam_id = 0
+		self._cam_id = 1
 		self._cam_fps = 10
 		self._is_cam_enabled = False
 		self._is_template_loaded = False
@@ -63,7 +63,6 @@ class My_App(QtWidgets.QMainWindow):
 		kp = self._sift.detect(self._img, None)
 
 		img = cv.drawKeypoints(self._img, kp, img)
-		cv.imwrite('sift_keypoints_template.jpg', img)
 
 		#Display
 		pixmap = self.convert_cv_to_pixmap(img)
@@ -92,12 +91,22 @@ class My_App(QtWidgets.QMainWindow):
 			if m.distance < 0.6 * n.distance:
 				good_points.append(m)
 
-		matched = cv.drawMatches(self._img, kp_image, gray, kp_grayframe, good_points, gray)
-		
+		kp_image, desc_image = self._sift.detectAndCompute(self._img, None)
+		matched = cv.drawMatches(
+			self._img, kp_image,
+			gray, kp_grayframe,
+			good_points, None
+		)
+
+
+		if len(good_points) < 4:
+			pixmap = self.convert_cv_to_pixmap(matched)
+			self.live_image_label.setPixmap(pixmap)
+			return
+
 		query_pts = np.float32([kp_image[m.queryIdx].pt for m in good_points]).reshape(-1, 1, 2)
 		train_pts = np.float32([kp_grayframe[m.trainIdx].pt for m in good_points]).reshape(-1, 1, 2)
 		matrix, mask = cv2.findHomography(query_pts, train_pts, cv2.RANSAC, 5.0)
-		matches_mask = mask.ravel().tolist()
 
 		# Perspective transform
 		
@@ -107,11 +116,15 @@ class My_App(QtWidgets.QMainWindow):
 
 		homography = cv2.polylines(frame, [np.int32(dst)], True, (255, 0, 0), 3)
 		
-		cv2.imshow("homography.jpg", homography)
+		cv2.imwrite("homography.jpg", homography)
 		cv.imwrite('matched.jpg', matched)
 
-		pixmap = self.convert_cv_to_pixmap(homography)
+		pixmap = self.convert_cv_to_pixmap(matched)
 		self.live_image_label.setPixmap(pixmap)
+
+		pixmap = self.convert_cv_to_pixmap(homography)
+		self.homography.setPixmap(pixmap)
+
 
 	def SLOT_toggle_camera(self):
 		if self._is_cam_enabled:
@@ -126,5 +139,5 @@ class My_App(QtWidgets.QMainWindow):
 if __name__ == "__main__":
 	app = QtWidgets.QApplication(sys.argv)
 	myApp = My_App()
-	myApp.show()
+	myApp.showMinimized()
 	sys.exit(app.exec_())
