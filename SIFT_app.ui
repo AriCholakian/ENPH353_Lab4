@@ -43,10 +43,10 @@
    <widget class="QLabel" name="template_label">
     <property name="geometry">
      <rect>
-      <x>50</x>
-      <y>40</y>
-      <width>320</width>
-      <height>511</height>
+      <x>350</x>
+      <y>720</y>
+      <width>101</width>
+      <height>41</height>
      </rect>
     </property>
     <property name="text">
@@ -56,10 +56,10 @@
    <widget class="QLabel" name="live_image_label">
     <property name="geometry">
      <rect>
-      <x>469</x>
-      <y>40</y>
-      <width>591</width>
-      <height>511</height>
+      <x>10</x>
+      <y>10</y>
+      <width>1081</width>
+      <height>701</height>
      </rect>
     </property>
     <property name="text">

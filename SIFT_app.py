@@ -3,9 +3,11 @@
 from PyQt5 import QtCore, QtGui, QtWidgets
 from python_qt_binding import loadUi
 
+import numpy as np
 import cv2
 import cv2 as cv
 import sys
+
 
 class My_App(QtWidgets.QMainWindow):
 
@@ -56,12 +58,11 @@ class My_App(QtWidgets.QMainWindow):
 		if img is None:
 			raise RuntimeError("Failed to load template image")
 		
-		self._img = img
+		self._img = cv.cvtColor(img, cv.COLOR_BGR2GRAY)
 
-		gray = cv.cvtColor(img, cv.COLOR_BGR2GRAY)
-		kp = self._sift.detect(gray, None)
+		kp = self._sift.detect(self._img, None)
 
-		img = cv.drawKeypoints(gray, kp, img)
+		img = cv.drawKeypoints(self._img, kp, img)
 		cv.imwrite('sift_keypoints_template.jpg', img)
 
 		#Display
@@ -92,9 +93,24 @@ class My_App(QtWidgets.QMainWindow):
 				good_points.append(m)
 
 		matched = cv.drawMatches(self._img, kp_image, gray, kp_grayframe, good_points, gray)
+		
+		query_pts = np.float32([kp_image[m.queryIdx].pt for m in good_points]).reshape(-1, 1, 2)
+		train_pts = np.float32([kp_grayframe[m.trainIdx].pt for m in good_points]).reshape(-1, 1, 2)
+		matrix, mask = cv2.findHomography(query_pts, train_pts, cv2.RANSAC, 5.0)
+		matches_mask = mask.ravel().tolist()
+
+		# Perspective transform
+		
+		h, w = np.shape(gray)
+		pts = np.float32([[0, 0], [0, h], [w, h], [w, 0]]).reshape(-1, 1, 2)
+		dst = cv2.perspectiveTransform(pts, matrix)
+
+		homography = cv2.polylines(frame, [np.int32(dst)], True, (255, 0, 0), 3)
+		
+		cv2.imshow("homography.jpg", homography)
 		cv.imwrite('matched.jpg', matched)
 
-		pixmap = self.convert_cv_to_pixmap(matched)
+		pixmap = self.convert_cv_to_pixmap(homography)
 		self.live_image_label.setPixmap(pixmap)
 
 	def SLOT_toggle_camera(self):
